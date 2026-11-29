@@ -1438,12 +1438,59 @@
       for (const item of items) {
         const docId = String(item.id);
         const payload = JSON.parse(JSON.stringify(item));
+        if (subcollection === "techSheets" && payload.fileData && JSON.stringify(payload).length > 900000 && fbStorage) {
+          try {
+            const bytes = dataUrlToUint8Array(payload.fileData);
+            const sha256 = await computeSha256Hex(bytes.buffer);
+            const isPdf = payload.fileType === "pdf" || payload.fileData.startsWith("data:application/pdf");
+            const ext = isPdf ? ".pdf" : ".png";
+            const storagePath = `communityLibrary/${sha256}${ext}`;
+            let downloadUrl = "";
+            const existingLib = communityLibrary.find((d) => d.sha256 === sha256);
+            if (existingLib && existingLib.downloadUrl) {
+              downloadUrl = existingLib.downloadUrl;
+            } else {
+              const ref = fbStorage.ref(storagePath);
+              await ref.put(new Blob([bytes], { type: isPdf ? "application/pdf" : "image/png" }));
+              downloadUrl = await ref.getDownloadURL();
+              const docRecord = {
+                sha256,
+                contentHash: "",
+                pageCount: 0,
+                title: payload.title || "Service Manual",
+                brand: payload.brand || "",
+                caliber: payload.caliber || "",
+                caliberNormalized: normalizeCaliber(payload.caliber || ""),
+                fileType: isPdf ? "pdf" : "image",
+                byteSize: bytes.byteLength,
+                storagePath,
+                downloadUrl,
+                uploadedByUid: currentUser.uid,
+                createdAt: Date.now()
+              };
+              await fbDb.collection("communityLibrary").doc(sha256).set(docRecord);
+              communityLibrary = [docRecord, ...communityLibrary.filter((d) => d.sha256 !== sha256)];
+            }
+            await saveCachedLibraryFile(sha256, payload.fileData);
+            delete payload.fileData;
+            payload.librarySha256 = sha256;
+            payload.storagePath = storagePath;
+            payload.downloadUrl = downloadUrl;
+            delete item.fileData;
+            item.librarySha256 = sha256;
+            item.storagePath = storagePath;
+            item.downloadUrl = downloadUrl;
+            await saveTechSheetsToDB(techSheets);
+          } catch (migErr) {
+            setSyncWarning("Could not upload '" + (item.title || "guide") + "' to cloud — saved on this device.");
+          }
+        }
         if (JSON.stringify(payload).length > 900000) {
           if (payload.image) payload.image = await shrinkDataUrl(payload.image, 560, 0.7);
           if (payload.beforeImage) payload.beforeImage = await shrinkDataUrl(payload.beforeImage, 560, 0.7);
         }
         if (JSON.stringify(payload).length > 950000) {
-          showStatus("Item '" + (item.title || item.brand || docId) + "' is over 950 KB; saved locally only.", true);
+          setSyncWarning("'" + (item.title || item.brand || "Item") + "' is too large to sync right now — saved on this device.");
           continue;
         }
         ops.push(colRef.doc(docId).set(payload));
@@ -3495,10 +3542,9 @@
       if (togglePartsBtn) {
         const watchId = Number(togglePartsBtn.dataset.watchId);
         const opening = !expandedWatches.has(watchId);
+        expandedWatches.clear();
         if (opening) {
           expandedWatches.add(watchId);
-        } else {
-          expandedWatches.delete(watchId);
         }
         renderCatalog();
         const cardEl = document.querySelector(`article[data-watch-card-id="${watchId}"]`);
@@ -5127,15 +5173,19 @@
         }
 
         if (filledCount === 0) {
+          status.className = "text-[11px] font-medium text-amber-300";
           status.textContent = "Couldn't read details from those photos — please enter manually";
           showStatus("Couldn't read watch details from those photos. Try a closer shot or enter them manually.", true);
         } else {
+          status.className = "text-[11px] font-medium text-emerald-300";
           status.textContent = "AI-filled — please verify details before saving";
           showStatus("Watch details auto-filled from photos! Please review before saving.");
         }
       } catch (err) {
-        status.textContent = "Scan unavailable";
-        showStatus("AI scan couldn't complete right now. Please try again.", true);
+        const detail = (err && (err.message || err.code)) ? String(err.message || err.code) : "Unknown error";
+        status.className = "text-[11px] font-medium text-rose-300";
+        status.textContent = "Scan error: " + detail;
+        showStatus("AI scan couldn't complete: " + detail, true);
       } finally {
         btn.textContent = "3. Auto-Fill with AI";
         updateScanAnalyzeButton();
@@ -5165,6 +5215,47 @@
         showStatus(lastSyncWarningMsg, true);
       }
     });
+
+    // Auto-collapse opened bench card when swiped/scrolled off-screen
+    (function initShelfAutoCollapse() {
+      const listEl = document.getElementById("watch-list");
+      let scrollTimer = null;
+
+      listEl.addEventListener("scroll", function () {
+        if (expandedWatches.size === 0) return;
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+          if (expandedWatches.size === 0) return;
+          const listRect = listEl.getBoundingClientRect();
+          let changed = false;
+          let scrollDelta = 0;
+
+          Array.from(expandedWatches).forEach((watchId) => {
+            const cardEl = document.querySelector(`article[data-watch-card-id="${watchId}"]`);
+            if (!cardEl) return;
+            const rect = cardEl.getBoundingClientRect();
+            const overlap = Math.max(0, Math.min(rect.right, listRect.right) - Math.max(rect.left, listRect.left));
+            if (overlap <= 12) {
+              const oldW = cardEl.offsetWidth;
+              const wasLeft = rect.right <= listRect.left + 12;
+              expandedWatches.delete(watchId);
+              changed = true;
+              if (wasLeft) {
+                scrollDelta += Math.max(0, oldW - 340);
+              }
+            }
+          });
+
+          if (changed) {
+            const prevScroll = listEl.scrollLeft;
+            renderCatalog();
+            if (scrollDelta > 0) {
+              listEl.scrollLeft = Math.max(0, prevScroll - scrollDelta);
+            }
+          }
+        }, 150);
+      }, { passive: true });
+    })();
   </script>
 </body>
 </html>
