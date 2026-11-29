@@ -77,6 +77,12 @@
     .watch-shelf::-webkit-scrollbar-thumb:hover {
       background: #57534a;
     }
+    .stage-pill-select {
+      text-align: center;
+      text-align-last: center;
+      line-height: 1.25;
+      padding: 4px 11px;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen selection:bg-amber-500/30 selection:text-amber-200">
@@ -988,7 +994,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h2 id="work-mode-title" class="text-base sm:text-lg font-bold text-white truncate"></h2>
-            <span id="work-mode-stage-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0"></span>
+            <span id="work-mode-stage-badge" class="text-[11px] font-semibold px-3 py-1 rounded-full border shrink-0 inline-flex items-center justify-center leading-none"></span>
           </div>
           <p id="work-mode-subtitle" class="text-xs sm:text-sm text-amber-300 truncate mt-0.5"></p>
         </div>
@@ -2175,7 +2181,7 @@
                       data-action="quick-stage"
                       data-watch-id="${watch.id}"
                       title="Tap to change stage"
-                      class="appearance-none cursor-pointer text-[10px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 focus:outline-none focus:ring-2 focus:ring-amber-500/70 transition-colors ${getStageBadgeStyle(stage)}"
+                      class="stage-pill-select appearance-none cursor-pointer text-[11px] font-semibold rounded-full border shrink-0 inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-amber-500/70 transition-colors ${getStageBadgeStyle(stage)}"
                     >
                       ${["Triage", "Sourcing", "On Bench", "Testing", "Listing", "Sold"].map((s) => `<option value="${s}" class="bg-slate-900 text-slate-100"${stage === s ? " selected" : ""}>${s}</option>`).join("")}
                     </select>
@@ -4919,7 +4925,7 @@
 
       const badge = document.getElementById("work-mode-stage-badge");
       badge.textContent = stage;
-      badge.className = `text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${getStageBadgeStyle(stage)}`;
+      badge.className = `text-[11px] font-semibold px-3 py-1 rounded-full border shrink-0 inline-flex items-center justify-center leading-none ${getStageBadgeStyle(stage)}`;
 
       const thumbBtn = document.getElementById("work-mode-thumb-btn");
       const thumbImg = document.getElementById("work-mode-thumb-img");
