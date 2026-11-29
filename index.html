@@ -1909,6 +1909,11 @@
       ].join("\n");
     }
 
+    function isWatchActiveProject(watch) {
+      const st = (watch && watch.stage) || "Triage";
+      return st === "On Bench" || st === "Testing";
+    }
+
     function renderCatalog() {
       const listEl = document.getElementById("watch-list");
       const countEl = document.getElementById("watch-count");
@@ -1951,7 +1956,7 @@
           const hasSale = w.salePrice !== null && w.salePrice !== "" && !isNaN(Number(w.salePrice));
           const stage = w.stage || (hasSale ? "Sold" : "Triage");
 
-          if (activeFilter === "active" && !w.activeProject) return false;
+          if (activeFilter === "active" && !isWatchActiveProject(w)) return false;
           if (activeFilter === "unsold" && (hasSale || stage === "Sold")) return false;
           if (activeFilter !== "all" && activeFilter !== "active" && activeFilter !== "unsold" && stage !== activeFilter) return false;
 
@@ -1961,7 +1966,7 @@
           }
           return true;
         })
-        .sort((a, b) => (b.activeProject ? 1 : 0) - (a.activeProject ? 1 : 0));
+        .sort((a, b) => (isWatchActiveProject(b) ? 1 : 0) - (isWatchActiveProject(a) ? 1 : 0));
 
       if (filteredWatches.length === 0) {
         const emptyMsg = watches.length === 0
@@ -1985,7 +1990,7 @@
         const hasSale = watch.salePrice !== null && watch.salePrice !== "" && !isNaN(Number(watch.salePrice));
         const saleNum = hasSale ? Number(watch.salePrice) : null;
         const netWatch = hasSale ? saleNum - totalInvested : null;
-        const isActive = Boolean(watch.activeProject);
+        const isActive = isWatchActiveProject(watch);
         const stage = watch.stage || (hasSale ? "Sold" : "Triage");
 
         const profitBadge = hasSale
@@ -2155,7 +2160,15 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
                     <h3 class="text-base font-bold text-white truncate tracking-tight">${escapeHtml(watch.brand)}</h3>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${getStageBadgeStyle(stage)}">${escapeHtml(stage)}</span>
+                    <select
+                      aria-label="Change stage for ${escapeHtml(watch.brand)}"
+                      data-action="quick-stage"
+                      data-watch-id="${watch.id}"
+                      title="Tap to change stage"
+                      class="appearance-none cursor-pointer text-[10px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 focus:outline-none focus:ring-2 focus:ring-amber-500/70 transition-colors ${getStageBadgeStyle(stage)}"
+                    >
+                      ${["Triage", "Sourcing", "On Bench", "Testing", "Listed", "Sold"].map((s) => `<option value="${s}" class="bg-slate-900 text-slate-100"${stage === s ? " selected" : ""}>${s}</option>`).join("")}
+                    </select>
                   </div>
                   ${watch.model ? `<p class="text-sm font-medium text-amber-300/95 truncate mt-0.5">${escapeHtml(watch.model)}</p>` : ""}
                   ${(() => {
@@ -2171,22 +2184,6 @@
                     return caseParts.length ? `<p class="text-[11px] text-slate-400 mt-0.5 truncate">${caseParts.join(" · ")}</p>` : "";
                   })()}
                 </div>
-                <button
-                  type="button"
-                  data-action="toggle-active"
-                  data-watch-id="${watch.id}"
-                  title="${isActive ? "Active project (click to unpin)" : "Mark as active project"}"
-                  class="p-1.5 rounded-xl border transition-colors shrink-0 cursor-pointer ${
-                    isActive
-                      ? "bg-amber-500/20 border-amber-500/50 text-amber-300"
-                      : "bg-slate-800/70 border-slate-700/80 text-slate-400 hover:text-amber-300"
-                  }"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="5.5" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9.5v2.5l1.5 1M9.5 3h5M9.5 21h5" />
-                  </svg>
-                </button>
               </div>
 
               <!-- Investment & Profit Row -->
@@ -3584,18 +3581,6 @@
             saveWatches();
             renderCatalog();
           }
-        }
-        return;
-      }
-
-      const toggleActiveBtn = event.target.closest('button[data-action="toggle-active"]');
-      if (toggleActiveBtn) {
-        const watchId = Number(toggleActiveBtn.dataset.watchId);
-        const watch = watches.find((w) => w.id === watchId);
-        if (watch) {
-          watch.activeProject = !watch.activeProject;
-          saveWatches();
-          renderCatalog();
         }
         return;
       }
@@ -5287,6 +5272,17 @@
         }, 150);
       }, { passive: true });
     })();
+
+    document.getElementById("watch-list").addEventListener("change", function (event) {
+      const sel = event.target.closest('select[data-action="quick-stage"]');
+      if (!sel) return;
+      const watchId = Number(sel.dataset.watchId);
+      const watch = watches.find((w) => w.id === watchId);
+      if (!watch) return;
+      watch.stage = sel.value;
+      saveWatches();
+      renderCatalog();
+    });
   </script>
 </body>
 </html>
