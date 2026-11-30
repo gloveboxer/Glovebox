@@ -2202,17 +2202,17 @@
                 return `
                   <li class="py-2 border-b border-slate-800/70 last:border-b-0">
                     <form data-action="save-edit-part" data-watch-id="${watch.id}" data-part-id="${part.id}" class="space-y-1.5">
-                      <div class="flex flex-col sm:flex-row gap-1.5 items-stretch sm:items-center">
-                        <input type="text" name="editPartName" required value="${escapeHtml(part.name)}" class="flex-1 min-w-0 rounded-xl border border-amber-500/50 bg-slate-900 text-slate-100 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                        <div class="flex items-center gap-1.5">
-                          <input type="number" name="editPartPrice" step="0.01" min="0" required value="${Number(part.price) || 0}" class="w-20 rounded-xl border border-amber-500/50 bg-slate-900 text-slate-100 px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                          <button type="submit" class="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold px-2.5 py-1 transition-colors cursor-pointer">Save</button>
-                          <button type="button" data-action="cancel-edit-part" class="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white p-1.5 transition-colors cursor-pointer" title="Cancel"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" /></svg></button>
-                        </div>
+                      <div class="grid grid-cols-[1fr_5.5rem] gap-1.5">
+                        <input type="text" name="editPartName" required value="${escapeHtml(part.name)}" class="min-w-0 rounded-xl border border-amber-500/50 bg-slate-900 text-slate-100 px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                        <input type="number" name="editPartPrice" step="0.01" min="0" required value="${Number(part.price) || 0}" class="w-full rounded-xl border border-amber-500/50 bg-slate-900 text-slate-100 px-2 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
                       </div>
-                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                        <input type="text" name="editPartVendor" value="${escapeHtml(part.vendor || "")}" placeholder="Vendor" class="rounded-xl border border-slate-800 bg-slate-900 text-slate-100 placeholder-slate-500 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                        <input type="url" name="editPartUrl" value="${escapeHtml(part.url || "")}" placeholder="Link" class="rounded-xl border border-slate-800 bg-slate-900 text-slate-100 placeholder-slate-500 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                      <div class="grid grid-cols-2 gap-1.5">
+                        <input type="text" name="editPartVendor" value="${escapeHtml(part.vendor || "")}" placeholder="Vendor" class="min-w-0 rounded-xl border border-slate-800 bg-slate-900 text-slate-100 placeholder-slate-500 px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                        <input type="url" name="editPartUrl" value="${escapeHtml(part.url || "")}" placeholder="Link" class="min-w-0 rounded-xl border border-slate-800 bg-slate-900 text-slate-100 placeholder-slate-500 px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button type="submit" class="flex-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold px-2.5 py-1.5 transition-colors cursor-pointer">Save</button>
+                        <button type="button" data-action="cancel-edit-part" class="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white px-2.5 py-1.5 transition-colors cursor-pointer" title="Cancel"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" /></svg></button>
                       </div>
                     </form>
                   </li>
@@ -2516,15 +2516,15 @@
                         ${partsHtml}
                       </ul>
                       <form data-action="add-part" data-watch-id="${watch.id}" class="space-y-2 pt-2 border-t border-slate-800/80">
-                        <div class="flex flex-col sm:flex-row gap-2">
-                          <input type="text" name="partName" required placeholder="Part (e.g. Dial, Mainspring)" class="flex-1 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                          <input type="number" name="partPrice" step="0.01" min="0" required placeholder="Price" class="w-full sm:w-20 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                          <button type="submit" class="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold px-3 py-1.5 transition-colors shrink-0 cursor-pointer">+ Part</button>
+                        <div class="grid grid-cols-[1fr_5.5rem] gap-2">
+                          <input type="text" name="partName" required placeholder="Part (e.g. Dial, Mainspring)" class="min-w-0 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                          <input type="number" name="partPrice" step="0.01" min="0" required placeholder="Price" class="w-full rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <input type="text" name="partVendor" placeholder="Vendor" class="rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                          <input type="url" name="partUrl" placeholder="Product link" class="rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                        <div class="grid grid-cols-2 gap-2">
+                          <input type="text" name="partVendor" placeholder="Vendor" class="min-w-0 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                          <input type="url" name="partUrl" placeholder="Product link" class="min-w-0 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
                         </div>
+                        <button type="submit" class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold px-3 py-2 transition-colors cursor-pointer">+ Add Part</button>
                       </form>
                     </div>
 
