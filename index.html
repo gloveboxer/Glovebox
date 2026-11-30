@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#121210" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -50,10 +50,40 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    html, body {
+      overscroll-behavior-y: contain;
+    }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
       touch-action: pan-x pan-y;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, textarea, select, [contenteditable="true"], .allow-select {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+    img {
+      -webkit-user-drag: none;
+    }
+    body {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    #work-mode-modal, #techsheet-viewer-modal {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    @media (pointer: coarse) {
+      input:not([type="checkbox"]):not([type="radio"]),
+      select:not(.stage-pill-select),
+      textarea {
+        font-size: 16px !important;
+      }
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
@@ -142,7 +172,7 @@
     </header>
 
     <!-- Toast / Status Message -->
-    <div id="status-banner" class="hidden mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-300"></div>
+    <div id="status-banner" style="bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none rounded-full border border-emerald-500/40 bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-medium text-emerald-300 shadow-2xl text-center"></div>
 
     <!-- Section 1 (Top): Search, Stage Filter & Horizontal Watch Collection -->
     <section class="mb-9">
@@ -2077,16 +2107,18 @@
       });
     }
 
+    let statusToastTimer = null;
     function showStatus(message, isError = false) {
       const banner = document.getElementById("status-banner");
       if (!banner) return;
+      clearTimeout(statusToastTimer);
       banner.textContent = message;
       banner.className = isError
-        ? "mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-300"
-        : "mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-300";
-      setTimeout(() => {
+        ? "fixed left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none rounded-full border border-rose-500/45 bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-medium text-rose-300 shadow-2xl text-center"
+        : "fixed left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none rounded-full border border-emerald-500/40 bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-medium text-emerald-300 shadow-2xl text-center";
+      statusToastTimer = setTimeout(() => {
         banner.className = "hidden";
-      }, 4500);
+      }, 3600);
     }
 
     function formatMoney(amount, showPlus = false) {
@@ -6915,6 +6947,69 @@
         showStatus("Saved Bench Card PNG.");
       }, "image/png");
     });
+
+    // Native Back-Button Modal & Fullscreen Viewer Handler
+    (function initModalHistoryBackHandler() {
+      if (typeof MutationObserver === "undefined") return;
+      const modalCloseButtons = [
+        ["photo-lightbox-modal", "close-lightbox-btn"],
+        ["share-card-modal", "close-share-card-btn"],
+        ["techsheet-viewer-modal", "close-ts-viewer-btn"],
+        ["work-mode-modal", "close-work-mode-btn"],
+        ["attach-guide-modal", "close-attach-guide-btn"],
+        ["sell-listing-modal", "close-sell-modal-btn"],
+        ["edit-watch-modal", "close-edit-modal-btn"],
+        ["admin-library-modal", "close-admin-lib-btn"],
+        ["auth-modal", "close-auth-btn"],
+        ["ai-prompt-modal", "close-ai-modal-btn"]
+      ];
+      const openStack = [];
+      let closingFromPopstate = false;
+
+      modalCloseButtons.forEach(([modalId, closeBtnId]) => {
+        const el = document.getElementById(modalId);
+        if (!el) return;
+        let wasHidden = el.classList.contains("hidden");
+        const observer = new MutationObserver(() => {
+          const isHidden = el.classList.contains("hidden");
+          if (wasHidden && !isHidden) {
+            openStack.push(modalId);
+            try {
+              history.pushState({ pegwoodModal: modalId }, "");
+            } catch (e) {}
+          } else if (!wasHidden && isHidden) {
+            const idx = openStack.lastIndexOf(modalId);
+            if (idx !== -1) {
+              openStack.splice(idx, 1);
+              if (!closingFromPopstate && history.state && history.state.pegwoodModal === modalId) {
+                try {
+                  history.back();
+                } catch (e) {}
+              }
+            }
+          }
+          wasHidden = isHidden;
+        });
+        observer.observe(el, { attributes: true, attributeFilter: ["class"] });
+      });
+
+      window.addEventListener("popstate", () => {
+        if (openStack.length === 0) return;
+        const topId = openStack[openStack.length - 1];
+        const pair = modalCloseButtons.find(([m]) => m === topId);
+        const closeBtn = pair ? document.getElementById(pair[1]) : null;
+        closingFromPopstate = true;
+        try {
+          if (closeBtn) closeBtn.click();
+          else {
+            const el = document.getElementById(topId);
+            if (el) el.classList.add("hidden");
+          }
+        } finally {
+          setTimeout(() => { closingFromPopstate = false; }, 50);
+        }
+      });
+    })();
   </script>
 </body>
 </html>
