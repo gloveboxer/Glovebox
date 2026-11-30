@@ -177,6 +177,29 @@
       ></div>
     </section>
 
+    <!-- Section: Watch Gallery (Primary Photos Mosaic, Collapsed by Default) -->
+    <section class="mb-6 bg-slate-900/70 border border-amber-500/25 rounded-2xl overflow-hidden" aria-label="Watch Gallery">
+      <button
+        type="button"
+        id="toggle-gallery-btn"
+        class="w-full p-5 sm:px-6 sm:py-4 flex items-center justify-between text-left hover:bg-slate-900/90 transition-colors cursor-pointer"
+      >
+        <h2 class="text-base font-semibold text-white flex items-center gap-2.5">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <circle cx="8.5" cy="9.5" r="1.5" />
+            <path d="m21 15-4.5-4.5L7 20" />
+          </svg>
+          Watch Gallery (<span id="gallery-count" class="tabular-nums">0</span>)
+        </h2>
+        <svg id="gallery-chevron" class="w-4 h-4 text-slate-400 transition-all duration-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.0" /><circle cx="12" cy="12" r="2.2" /><path d="M19.0 12.0L21.9 14.5L21.0 15.8M17.7 16.1L18.6 19.8L17.0 20.4M14.2 18.7L12.7 22.2L11.1 21.8M9.8 18.7L6.6 20.7L5.6 19.4M6.3 16.1L2.5 15.8L2.5 14.2M5.0 12.0L2.1 9.5L3.0 8.2M6.3 7.9L5.4 4.2L7.0 3.6M9.8 5.3L11.3 1.8L12.9 2.2M14.2 5.3L17.4 3.3L18.4 4.6M17.7 7.9L21.5 8.2L21.5 9.8M12.0 9.8L12.0 5.0M13.9 13.1L18.1 15.5M10.1 13.1L5.9 15.5" /></svg>
+      </button>
+
+      <div id="gallery-body" class="hidden px-5 sm:px-6 pb-5 sm:pb-6 pt-3 border-t border-slate-800/70">
+        <div id="watch-gallery-grid" class="columns-2 sm:columns-3 lg:columns-4 gap-3 space-y-3"></div>
+      </div>
+    </section>
+
     <!-- Section 4: By the numbers (Collapsed by Default) -->
     <section class="mb-6 bg-slate-900/70 border border-amber-500/25 rounded-2xl overflow-hidden" aria-label="By the numbers">
       <button
@@ -1945,6 +1968,7 @@
 
       countEl.textContent = watches.length;
       renderSpareParts();
+      renderWatchGallery();
       const byNumbersCountEl = document.getElementById("by-numbers-watch-count");
       if (byNumbersCountEl) byNumbersCountEl.textContent = watches.length;
 
@@ -5320,6 +5344,94 @@
       watch.stage = sel.value;
       saveWatches();
       renderCatalog();
+    });
+
+    // Watch Gallery (Primary Photos Editorial Mosaic)
+    function renderWatchGallery() {
+      const gridEl = document.getElementById("watch-gallery-grid");
+      const countEl = document.getElementById("gallery-count");
+      if (!gridEl || !countEl) return;
+
+      const order = { "Testing": 0, "On Bench": 1, "Sourcing": 2, "Triage": 3, "Listing": 4, "Listed": 4, "Sold": 5 };
+      const withPhotos = watches
+        .filter((w) => Boolean(w.image))
+        .slice()
+        .sort((a, b) => {
+          const stA = a.stage || ((a.salePrice !== null && a.salePrice !== "" && !isNaN(Number(a.salePrice))) ? "Sold" : "Triage");
+          const stB = b.stage || ((b.salePrice !== null && b.salePrice !== "" && !isNaN(Number(b.salePrice))) ? "Sold" : "Triage");
+          const oa = order[stA] ?? 3;
+          const ob = order[stB] ?? 3;
+          if (oa !== ob) return oa - ob;
+          return (b.id || 0) - (a.id || 0);
+        });
+
+      countEl.textContent = withPhotos.length;
+
+      if (withPhotos.length === 0) {
+        gridEl.className = "";
+        gridEl.innerHTML = '<p class="text-xs text-slate-400 py-2">Add a primary photo to any watch to build your gallery.</p>';
+        return;
+      }
+
+      gridEl.className = "columns-2 sm:columns-3 lg:columns-4 gap-3 space-y-3";
+      const ratios = ["aspect-[4/5]", "aspect-square", "aspect-[3/4]", "aspect-[5/6]"];
+
+      gridEl.innerHTML = withPhotos.map((watch, idx) => {
+        const ratio = ratios[idx % ratios.length];
+        const isActive = isWatchActiveProject(watch);
+        const borderCls = isActive
+          ? "border-amber-500/45 shadow-[0_0_20px_-8px_rgba(245,158,11,0.3)]"
+          : "border-slate-800 hover:border-amber-500/35";
+        return `
+          <button
+            type="button"
+            data-gallery-watch-id="${watch.id}"
+            class="group relative block w-full break-inside-avoid overflow-hidden rounded-xl border ${borderCls} bg-slate-950 transition-all cursor-pointer text-left"
+          >
+            <div class="w-full ${ratio} overflow-hidden">
+              <img
+                src="${watch.image}"
+                alt="${escapeHtml(watch.brand)}${watch.model ? " " + escapeHtml(watch.model) : ""}"
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+              />
+            </div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent px-2.5 pt-6 pb-2">
+              <p class="text-xs font-semibold text-white truncate">${escapeHtml(watch.brand)}</p>
+              ${watch.model ? `<p class="text-[10px] text-amber-300/90 truncate">${escapeHtml(watch.model)}</p>` : ""}
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("toggle-gallery-btn").addEventListener("click", function () {
+      const body = document.getElementById("gallery-body");
+      const chevron = document.getElementById("gallery-chevron");
+      body.classList.toggle("hidden");
+      chevron.classList.toggle("rotate-45");
+      chevron.classList.toggle("text-amber-400");
+      chevron.classList.toggle("text-slate-400");
+    });
+
+    document.getElementById("watch-gallery-grid").addEventListener("click", function (event) {
+      const btn = event.target.closest("button[data-gallery-watch-id]");
+      if (!btn) return;
+      const watch = watches.find((w) => w.id === Number(btn.dataset.galleryWatchId));
+      if (!watch || !watch.image) return;
+      lightboxWatchId = watch.id;
+      lightboxPeeking = false;
+      document.getElementById("lightbox-img").src = watch.image;
+      const lbBtn = document.getElementById("lightbox-before-btn");
+      if (watch.image && watch.beforeImage) {
+        lbBtn.textContent = "Hold for Secondary";
+        lbBtn.className = "no-callout absolute bottom-3 right-3 text-xs font-semibold bg-slate-950/85 hover:bg-slate-900 backdrop-blur-md text-slate-200 border border-slate-700/80 px-3.5 py-1.5 rounded-full shadow-md cursor-pointer transition-colors";
+      } else {
+        lbBtn.classList.add("hidden");
+      }
+      document.getElementById("lightbox-caption").textContent = `${watch.brand}${watch.model ? " " + watch.model : ""}`;
+      document.getElementById("photo-lightbox-modal").classList.remove("hidden");
     });
   </script>
 </body>
