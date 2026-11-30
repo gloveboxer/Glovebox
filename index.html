@@ -1108,6 +1108,11 @@
             />
           </div>
 
+          <label id="guide-submit-community-wrap" class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input id="guide-submit-community" type="checkbox" checked class="rounded border-slate-700 bg-slate-900 accent-amber-500 cursor-pointer" />
+            <span>Submit uploaded file to Community Library for review</span>
+          </label>
+
           <div class="pt-2 border-t border-slate-800 flex items-center justify-end gap-2">
             <button
               type="button"
@@ -1411,6 +1416,18 @@
       </div>
 
       <div class="overflow-y-auto space-y-5 pr-1">
+        <!-- Pending Community Submissions -->
+        <section class="rounded-xl bg-slate-950/60 border border-amber-500/30 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-300">Pending Submissions (<span id="admin-sub-count">0</span>)</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Review user-submitted guides before publishing them to the Community Library.</p>
+            </div>
+            <button type="button" id="admin-refresh-subs-btn" class="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 text-[11px] font-semibold px-3 py-1.5 transition-colors cursor-pointer">Refresh</button>
+          </div>
+          <div id="admin-sub-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </section>
+
         <!-- Bulk Upload Queue -->
         <section class="rounded-xl bg-slate-950/60 border border-slate-800 p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4956,6 +4973,47 @@
       return { docRecord, dataUrl };
     }
 
+    async function submitFileToCommunityQueue(file, meta, arrayBuffer, sha256, fingerprint) {
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      const fileType = isPdf ? "pdf" : "image";
+      const ext = isPdf ? ".pdf" : (file.name.match(/\.[a-z0-9]+$/i)?.[0] || ".png");
+      const storagePath = `communitySubmissions/${sha256}${ext}`;
+
+      let downloadUrl = "";
+      if (fbStorage && currentUser) {
+        const ref = fbStorage.ref(storagePath);
+        await ref.put(new Blob([arrayBuffer], { type: file.type || (isPdf ? "application/pdf" : "image/png") }));
+        downloadUrl = await ref.getDownloadURL();
+      }
+
+      const dataUrl = await readFileAsDataUrl(file);
+      await saveCachedLibraryFile(sha256, dataUrl);
+
+      const subRecord = {
+        sha256,
+        contentHash: (fingerprint && fingerprint.contentHash) || "",
+        pageCount: (fingerprint && fingerprint.pageCount) || 0,
+        title: meta.title,
+        brand: meta.brand || "",
+        caliber: meta.caliber || "",
+        caliberNormalized: normalizeCaliber(meta.caliber || ""),
+        fileType,
+        byteSize: arrayBuffer.byteLength,
+        storagePath,
+        downloadUrl,
+        status: "pending",
+        submittedByUid: currentUser ? currentUser.uid : "",
+        submittedByEmail: currentUser ? (currentUser.email || "") : "",
+        submittedAt: Date.now()
+      };
+
+      if (fbDb && currentUser) {
+        await fbDb.collection("communitySubmissions").doc(sha256).set(subRecord);
+      }
+
+      return { subRecord, dataUrl };
+    }
+
     function renderAttachModalLibraryList() {
       const watchId = Number(document.getElementById("guide-watch-id").value);
       const watch = watches.find((w) => w.id === watchId);
@@ -5033,6 +5091,10 @@
       document.getElementById("guide-dedupe-banner").classList.add("hidden");
       document.getElementById("guide-lib-search").value = "";
       renderAttachModalLibraryList();
+      const subWrap = document.getElementById("guide-submit-community-wrap");
+      const subCb = document.getElementById("guide-submit-community");
+      if (subWrap) subWrap.classList.toggle("hidden", isAdminUser || !currentUser);
+      if (subCb) subCb.checked = true;
       document.getElementById("attach-guide-modal").classList.remove("hidden");
     }
 
@@ -5173,7 +5235,8 @@
         btn.disabled = true;
         btn.textContent = "Uploading...";
         try {
-          if (currentUser && fbStorage) {
+          const submitForReview = !isAdminUser && Boolean(document.getElementById("guide-submit-community")?.checked);
+          if (currentUser && fbStorage && isAdminUser) {
             const { docRecord } = await uploadFileToCommunityLibrary(file, { title, brand, caliber }, arrayBuffer, sha256, fingerprint);
             techSheets.unshift({
               id: ++nextId,
@@ -5188,6 +5251,42 @@
               url: ""
             });
             showStatus(`Published "${title}" to Community Library & attached!`);
+          } else if (currentUser && fbStorage && submitForReview) {
+            let subResult = null;
+            try {
+              subResult = await submitFileToCommunityQueue(file, { title, brand, caliber }, arrayBuffer, sha256, fingerprint);
+            } catch (subErr) {
+              subResult = null;
+            }
+            if (subResult) {
+              const { subRecord } = subResult;
+              techSheets.unshift({
+                id: ++nextId,
+                librarySha256: subRecord.sha256,
+                caliber: subRecord.caliber,
+                brand: subRecord.brand,
+                sourceWatchId: watchId,
+                title: subRecord.title,
+                fileType: subRecord.fileType,
+                storagePath: subRecord.storagePath,
+                downloadUrl: subRecord.downloadUrl,
+                url: ""
+              });
+              showStatus(`Attached "${title}" & submitted to Community Library for review!`);
+            } else {
+              const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+              const fileData = await readFileAsDataUrl(file);
+              techSheets.unshift({
+                id: ++nextId,
+                caliber: caliber || (watch ? watch.caliber || "" : ""),
+                sourceWatchId: watchId,
+                title,
+                url: "",
+                fileData,
+                fileType: isPdf ? "pdf" : "image"
+              });
+              showStatus(`Attached "${title}" to your watch.`);
+            }
           } else {
             const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
             const fileData = await readFileAsDataUrl(file);
@@ -5310,10 +5409,55 @@
       `).join("");
     }
 
+    let pendingCommunitySubs = [];
+
+    async function loadPendingSubmissions() {
+      if (!fbDb || !isAdminUser) return;
+      try {
+        const snap = await fbDb.collection("communitySubmissions").where("status", "==", "pending").get();
+        pendingCommunitySubs = snap.docs.map((d) => d.data()).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
+      } catch (err) {
+        pendingCommunitySubs = [];
+      }
+      renderAdminSubmissionsList();
+    }
+
+    function renderAdminSubmissionsList() {
+      const listEl = document.getElementById("admin-sub-list");
+      const countEl = document.getElementById("admin-sub-count");
+      if (!listEl || !countEl) return;
+      countEl.textContent = pendingCommunitySubs.length;
+      if (pendingCommunitySubs.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">No pending community submissions.</p>`;
+        return;
+      }
+      listEl.innerHTML = pendingCommunitySubs.map((sub) => `
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-white truncate">${escapeHtml(sub.title || "Untitled")}</p>
+              <p class="text-[11px] text-slate-400 truncate">By ${escapeHtml(sub.submittedByEmail || sub.submittedByUid || "User")} · ${sub.fileType === "pdf" ? "PDF" : "Image"} · ${formatBytes(sub.byteSize || 0)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-sub-preview-sha="${sub.sha256}" class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium px-2.5 py-1 cursor-pointer">Preview</button>
+              <button type="button" data-sub-approve-sha="${sub.sha256}" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-semibold px-2.5 py-1 cursor-pointer">Approve</button>
+              <button type="button" data-sub-reject-sha="${sub.sha256}" class="rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-600 text-rose-200 hover:text-white text-[11px] font-semibold px-2.5 py-1 cursor-pointer">Reject</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            <input type="text" data-sub-edit-sha="${sub.sha256}" data-field="title" value="${escapeHtml(sub.title || "")}" placeholder="Title" class="rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 px-2.5 py-1 text-xs" />
+            <input type="text" data-sub-edit-sha="${sub.sha256}" data-field="brand" value="${escapeHtml(sub.brand || "")}" placeholder="Brand" class="rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 px-2.5 py-1 text-xs" />
+            <input type="text" data-sub-edit-sha="${sub.sha256}" data-field="caliber" value="${escapeHtml(sub.caliber || "")}" placeholder="Caliber" class="rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 px-2.5 py-1 text-xs" />
+          </div>
+        </div>
+      `).join("");
+    }
+
     document.getElementById("open-admin-library-btn").addEventListener("click", function () {
       pendingDeleteLibSha = null;
       renderAdminBulkQueue();
       renderAdminLibraryList();
+      loadPendingSubmissions();
       document.getElementById("admin-library-modal").classList.remove("hidden");
     });
 
@@ -5438,6 +5582,101 @@
           showStatus("Removed from Community Library.");
         } catch (err) {
           showStatus("Delete failed: " + (err.message || "error"), true);
+        }
+      }
+    });
+
+    document.getElementById("admin-refresh-subs-btn").addEventListener("click", loadPendingSubmissions);
+
+    document.getElementById("admin-sub-list").addEventListener("input", function (event) {
+      const sha = event.target.dataset.subEditSha;
+      const field = event.target.dataset.field;
+      if (!sha || !field) return;
+      const sub = pendingCommunitySubs.find((s) => s.sha256 === sha);
+      if (sub) sub[field] = event.target.value.trim();
+    });
+
+    document.getElementById("admin-sub-list").addEventListener("click", async function (event) {
+      const prevBtn = event.target.closest("button[data-sub-preview-sha]");
+      if (prevBtn) {
+        const sha = prevBtn.dataset.subPreviewSha;
+        const sub = pendingCommunitySubs.find((s) => s.sha256 === sha);
+        if (!sub) return;
+        let url = sub.downloadUrl || "";
+        if (!url && sub.storagePath && fbStorage) {
+          try { url = await fbStorage.ref(sub.storagePath).getDownloadURL(); } catch (e) {}
+        }
+        if (url) {
+          openTechSheetViewerDirect({
+            title: sub.title || "Submission Preview",
+            fileType: sub.fileType || "pdf",
+            downloadUrl: url,
+            storagePath: sub.storagePath || "",
+            librarySha256: sub.sha256
+          });
+        } else {
+          showStatus("Could not load submission preview.", true);
+        }
+        return;
+      }
+
+      const appBtn = event.target.closest("button[data-sub-approve-sha]");
+      if (appBtn) {
+        const sha = appBtn.dataset.subApproveSha;
+        const sub = pendingCommunitySubs.find((s) => s.sha256 === sha);
+        if (!sub || !fbDb) return;
+        appBtn.disabled = true;
+        appBtn.textContent = "Approving...";
+        try {
+          const libDoc = {
+            sha256: sub.sha256,
+            contentHash: sub.contentHash || "",
+            pageCount: sub.pageCount || 0,
+            title: sub.title || "Service Manual",
+            brand: sub.brand || "",
+            caliber: sub.caliber || "",
+            caliberNormalized: normalizeCaliber(sub.caliber || ""),
+            fileType: sub.fileType || "pdf",
+            byteSize: sub.byteSize || 0,
+            storagePath: sub.storagePath || "",
+            downloadUrl: sub.downloadUrl || "",
+            uploadedByUid: sub.submittedByUid || (currentUser ? currentUser.uid : ""),
+            approvedByUid: currentUser ? currentUser.uid : "",
+            createdAt: Date.now()
+          };
+          await fbDb.collection("communityLibrary").doc(sha).set(libDoc);
+          await fbDb.collection("communitySubmissions").doc(sha).delete();
+          communityLibrary = [libDoc, ...communityLibrary.filter((d) => d.sha256 !== sha)];
+          pendingCommunitySubs = pendingCommunitySubs.filter((s) => s.sha256 !== sha);
+          renderAdminSubmissionsList();
+          renderAdminLibraryList();
+          renderCatalog();
+          showStatus(`Approved & published "${libDoc.title}" to Community Library!`);
+        } catch (err) {
+          appBtn.disabled = false;
+          appBtn.textContent = "Approve";
+          showStatus("Approve failed: " + (err.message || "error"), true);
+        }
+        return;
+      }
+
+      const rejBtn = event.target.closest("button[data-sub-reject-sha]");
+      if (rejBtn) {
+        const sha = rejBtn.dataset.subRejectSha;
+        const sub = pendingCommunitySubs.find((s) => s.sha256 === sha);
+        if (!sub || !fbDb) return;
+        rejBtn.disabled = true;
+        try {
+          await fbDb.collection("communitySubmissions").doc(sha).delete();
+          if (fbStorage && sub.storagePath && sub.storagePath.startsWith("communitySubmissions/")) {
+            await fbStorage.ref(sub.storagePath).delete().catch(() => {});
+          }
+          pendingCommunitySubs = pendingCommunitySubs.filter((s) => s.sha256 !== sha);
+          renderAdminSubmissionsList();
+          showStatus("Rejected & removed submission.");
+        } catch (err) {
+          rejBtn.disabled = false;
+          showStatus("Reject failed: " + (err.message || "error"), true);
         }
       }
     });
@@ -6581,25 +6820,25 @@
         });
       }
 
-      // Line 3: Subtle App Icon + Pegwood branding in bottom-right
-      const brandY = H - 36;
+      // Line 3: Subtle App Icon (30% larger) + Pegwood App branding in bottom-right
+      const brandY = H - 34;
       ctx.font = "600 22px Inter, system-ui, sans-serif";
-      const brandLabel = "Pegwood";
+      const brandLabel = "Pegwood App";
       const brandW = ctx.measureText(brandLabel).width;
-      const iconSize = 32;
-      const totalBrandW = (appIconImg ? iconSize + 10 : 0) + brandW;
+      const iconSize = 42;
+      const totalBrandW = (appIconImg ? iconSize + 12 : 0) + brandW;
       const brandX = W - pad - totalBrandW;
 
       if (appIconImg) {
         ctx.save();
-        drawRoundedRectPath(ctx, brandX, brandY - iconSize + 6, iconSize, iconSize, 8);
+        drawRoundedRectPath(ctx, brandX, brandY - iconSize + 10, iconSize, iconSize, 10);
         ctx.clip();
-        ctx.drawImage(appIconImg, brandX, brandY - iconSize + 6, iconSize, iconSize);
+        ctx.drawImage(appIconImg, brandX, brandY - iconSize + 10, iconSize, iconSize);
         ctx.restore();
       }
       ctx.fillStyle = "rgba(212, 168, 83, 0.9)";
       ctx.textAlign = "left";
-      ctx.fillText(brandLabel, brandX + (appIconImg ? iconSize + 10 : 0), brandY);
+      ctx.fillText(brandLabel, brandX + (appIconImg ? iconSize + 12 : 0), brandY);
 
       // Update download link
       try {
