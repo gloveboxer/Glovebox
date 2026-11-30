@@ -6458,7 +6458,7 @@
       const includeStats = document.getElementById("share-card-include-stats").checked;
       const customNote = (document.getElementById("share-card-note")?.value || "").trim();
       const isMod = watch.projectType === "Mod / Custom build";
-      const tgLine = [watch.rate, watch.amplitude, watch.beatError].filter(Boolean).join("  ·  ");
+      const tgLine = [watch.rate ? `Rate ${watch.rate}` : "", watch.amplitude ? `Amp ${watch.amplitude}` : "", watch.beatError ? `Beat ${watch.beatError}` : ""].filter(Boolean).join("  ·  ");
       const partsArr = Array.isArray(watch.parts) ? watch.parts : [];
       let storyLine = "";
       if (includeStats) {
