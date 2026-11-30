@@ -341,6 +341,46 @@
           </div>
         </div>
         <form id="add-watch-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="sm:col-span-2 lg:col-span-4">
+            <label for="watch-project-type" class="block text-xs font-medium text-slate-400 mb-1">Project Type</label>
+            <select id="watch-project-type" class="w-full rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70">
+              <option value="Restoration">Restoration (Repair / Service)</option>
+              <option value="Mod / Custom build">Mod / Custom build</option>
+            </select>
+          </div>
+
+          <div id="add-mod-specs-wrap" class="hidden sm:col-span-2 lg:col-span-4 rounded-xl border border-amber-500/25 bg-slate-950/50 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Build Compatibility Specs</span>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input id="watch-preload-build-parts" type="checkbox" checked class="rounded border-slate-700 bg-slate-900 accent-amber-500 cursor-pointer" />
+                <span>Pre-load standard build parts checklist</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label for="watch-mod-platform" class="block text-xs font-medium text-slate-400 mb-1">Base Platform</label>
+                <input id="watch-mod-platform" type="text" placeholder="e.g. SKX007, Explorer" class="w-full rounded-xl border border-slate-800 bg-slate-900 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70" />
+              </div>
+              <div>
+                <label for="watch-mod-dial-size" class="block text-xs font-medium text-slate-400 mb-1">Dial Size</label>
+                <input id="watch-mod-dial-size" type="text" placeholder="e.g. 28.5mm" class="w-full rounded-xl border border-slate-800 bg-slate-900 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70" />
+              </div>
+              <div>
+                <label for="watch-mod-crown-pos" class="block text-xs font-medium text-slate-400 mb-1">Crown Position</label>
+                <select id="watch-mod-crown-pos" class="w-full rounded-xl border border-slate-800 bg-slate-900 text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70">
+                  <option value="">Select...</option>
+                  <option value="3:00">3:00</option>
+                  <option value="3.8 / 4:00">3.8 / 4:00</option>
+                  <option value="4.1">4.1</option>
+                </select>
+              </div>
+              <div>
+                <label for="watch-mod-lug-width" class="block text-xs font-medium text-slate-400 mb-1">Lug Width</label>
+                <input id="watch-mod-lug-width" type="text" placeholder="e.g. 20mm, 22mm" class="w-full rounded-xl border border-slate-800 bg-slate-900 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70" />
+              </div>
+            </div>
+          </div>
           <div>
             <label for="watch-brand" class="block text-xs font-medium text-slate-400 mb-1">Brand *</label>
             <input id="watch-brand" type="text" required placeholder="e.g. Omega" class="w-full rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70" />
@@ -483,6 +523,38 @@
 
       <form id="edit-watch-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <input type="hidden" id="edit-watch-id" />
+
+        <div class="sm:col-span-2">
+          <label for="edit-project-type" class="block text-xs font-medium text-slate-400 mb-1">Project Type</label>
+          <select id="edit-project-type" class="w-full rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70">
+            <option value="Restoration">Restoration (Repair / Service)</option>
+            <option value="Mod / Custom build">Mod / Custom build</option>
+          </select>
+        </div>
+
+        <div id="edit-mod-specs-wrap" class="hidden sm:col-span-2 rounded-xl border border-amber-500/25 bg-slate-950/50 p-3.5 grid grid-cols-2 gap-3">
+          <div>
+            <label for="edit-mod-platform" class="block text-xs font-medium text-slate-400 mb-1">Base Platform</label>
+            <input id="edit-mod-platform" type="text" placeholder="e.g. SKX007" class="w-full rounded-xl border border-slate-800 bg-slate-900 text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70" />
+          </div>
+          <div>
+            <label for="edit-mod-dial-size" class="block text-xs font-medium text-slate-400 mb-1">Dial Size</label>
+            <input id="edit-mod-dial-size" type="text" placeholder="e.g. 28.5mm" class="w-full rounded-xl border border-slate-800 bg-slate-900 text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70" />
+          </div>
+          <div>
+            <label for="edit-mod-crown-pos" class="block text-xs font-medium text-slate-400 mb-1">Crown Position</label>
+            <select id="edit-mod-crown-pos" class="w-full rounded-xl border border-slate-800 bg-slate-900 text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70">
+              <option value="">Select...</option>
+              <option value="3:00">3:00</option>
+              <option value="3.8 / 4:00">3.8 / 4:00</option>
+              <option value="4.1">4.1</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-mod-lug-width" class="block text-xs font-medium text-slate-400 mb-1">Lug Width</label>
+            <input id="edit-mod-lug-width" type="text" placeholder="e.g. 20mm" class="w-full rounded-xl border border-slate-800 bg-slate-900 text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70" />
+          </div>
+        </div>
 
         <div>
           <label for="edit-watch-brand" class="block text-xs font-medium text-slate-400 mb-1">Brand *</label>
@@ -2108,12 +2180,18 @@
               if (isEditingThis) {
                 return `
                   <li class="py-2 border-b border-slate-800/70 last:border-b-0">
-                    <form data-action="save-edit-part" data-watch-id="${watch.id}" data-part-id="${part.id}" class="flex flex-col sm:flex-row gap-1.5 items-stretch sm:items-center">
-                      <input type="text" name="editPartName" required value="${escapeHtml(part.name)}" class="flex-1 min-w-0 rounded-xl border border-amber-500/50 bg-slate-900 text-slate-100 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                      <div class="flex items-center gap-1.5">
-                        <input type="number" name="editPartPrice" step="0.01" min="0" required value="${Number(part.price) || 0}" class="w-20 rounded-xl border border-amber-500/50 bg-slate-900 text-slate-100 px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                        <button type="submit" class="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold px-2.5 py-1 transition-colors cursor-pointer">Save</button>
-                        <button type="button" data-action="cancel-edit-part" class="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white p-1.5 transition-colors cursor-pointer" title="Cancel"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" /></svg></button>
+                    <form data-action="save-edit-part" data-watch-id="${watch.id}" data-part-id="${part.id}" class="space-y-1.5">
+                      <div class="flex flex-col sm:flex-row gap-1.5 items-stretch sm:items-center">
+                        <input type="text" name="editPartName" required value="${escapeHtml(part.name)}" class="flex-1 min-w-0 rounded-xl border border-amber-500/50 bg-slate-900 text-slate-100 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                        <div class="flex items-center gap-1.5">
+                          <input type="number" name="editPartPrice" step="0.01" min="0" required value="${Number(part.price) || 0}" class="w-20 rounded-xl border border-amber-500/50 bg-slate-900 text-slate-100 px-2 py-1 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                          <button type="submit" class="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold px-2.5 py-1 transition-colors cursor-pointer">Save</button>
+                          <button type="button" data-action="cancel-edit-part" class="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white p-1.5 transition-colors cursor-pointer" title="Cancel"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" /></svg></button>
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        <input type="text" name="editPartVendor" value="${escapeHtml(part.vendor || "")}" placeholder="Vendor (e.g. Namoki)" class="rounded-xl border border-slate-800 bg-slate-900 text-slate-100 placeholder-slate-500 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                        <input type="url" name="editPartUrl" value="${escapeHtml(part.url || "")}" placeholder="Link (https://...)" class="rounded-xl border border-slate-800 bg-slate-900 text-slate-100 placeholder-slate-500 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
                       </div>
                     </form>
                   </li>
@@ -2143,7 +2221,20 @@
                       </g>
                     </svg>
                   </button>
-                  <span class="truncate ${isSourced ? "line-through text-slate-500" : "text-slate-200"}">${escapeHtml(part.name)}</span>
+                  <div class="min-w-0">
+                    <span class="block truncate ${isSourced ? "line-through text-slate-500" : "text-slate-200"}">${escapeHtml(part.name)}</span>
+                    ${(() => {
+                      const hasUrl = part.url && isSafeUrl(part.url);
+                      const vLabel = part.vendor ? escapeHtml(part.vendor) : "Link";
+                      if (hasUrl) {
+                        return `<a href="${escapeHtml(part.url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[10px] font-medium text-amber-300 hover:text-amber-200 truncate">${vLabel} ↗</a>`;
+                      }
+                      if (part.vendor) {
+                        return `<span class="inline-block text-[10px] text-slate-400 truncate">${vLabel}</span>`;
+                      }
+                      return "";
+                    })()}
+                  </div>
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
                   <span class="font-medium tabular-nums ${isSourced ? "text-slate-500" : "text-white"}">${formatMoney(part.price)}</span>
@@ -2215,6 +2306,7 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
                     <h3 class="text-base font-bold text-white truncate tracking-tight">${escapeHtml(watch.brand)}</h3>
+                    ${(watch.projectType === "Mod / Custom build" || watch.projectType === "Mod / Custom build") ? `<span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border border-amber-500/35 bg-amber-500/10 text-amber-300 shrink-0">Build</span>` : ""}
                     <select
                       aria-label="Change stage for ${escapeHtml(watch.brand)}"
                       data-action="quick-stage"
@@ -2376,33 +2468,42 @@
                 const partsTabHtml = `
                   <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start">
                     <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-3 space-y-2.5">
-                      <div class="flex items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
                         <p class="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Parts to Source (${parts.length})</p>
-                        <button
-                          type="button"
-                          data-action="open-ai-search"
-                          data-watch-id="${watch.id}"
-                          class="rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 text-[11px] font-semibold px-2.5 py-1 flex items-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          <svg class="w-3 h-3 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                            <g transform="translate(-1 1) rotate(-24 11 12)">
-                              <ellipse cx="11" cy="7.5" rx="6.5" ry="3.4" />
-                              <ellipse cx="11" cy="7.5" rx="4.2" ry="2" />
-                              <path d="M4.8 10.1c2 1.9 10.4 1.9 12.4 0" />
-                              <path d="M4.5 7.8v2c0 2.4-1.3 4.8-1.6 6.8 2.2 2.2 13.8 2.2 16 0-.3-2-1.6-4.4-1.6-6.8v-2" />
-                            </g>
-                            <path d="M19.5 3.5v4M17.5 5.5h4" />
-                          </svg>
-                          <span>Source (AI)</span>
-                        </button>
+                        <div class="flex items-center gap-1.5">
+                          ${parts.length === 0 ? `<button type="button" data-action="load-build-parts" data-watch-id="${watch.id}" class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold px-2.5 py-1 transition-colors cursor-pointer">+ Build Checklist</button>` : ""}
+                          <button
+                            type="button"
+                            data-action="open-ai-search"
+                            data-watch-id="${watch.id}"
+                            class="rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 text-[11px] font-semibold px-2.5 py-1 flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <svg class="w-3 h-3 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                              <g transform="translate(-1 1) rotate(-24 11 12)">
+                                <ellipse cx="11" cy="7.5" rx="6.5" ry="3.4" />
+                                <ellipse cx="11" cy="7.5" rx="4.2" ry="2" />
+                                <path d="M4.8 10.1c2 1.9 10.4 1.9 12.4 0" />
+                                <path d="M4.5 7.8v2c0 2.4-1.3 4.8-1.6 6.8 2.2 2.2 13.8 2.2 16 0-.3-2-1.6-4.4-1.6-6.8v-2" />
+                              </g>
+                              <path d="M19.5 3.5v4M17.5 5.5h4" />
+                            </svg>
+                            <span>Source (AI)</span>
+                          </button>
+                        </div>
                       </div>
                       <ul class="max-h-48 overflow-y-auto pr-1">
                         ${partsHtml}
                       </ul>
-                      <form data-action="add-part" data-watch-id="${watch.id}" class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-800/80">
-                        <input type="text" name="partName" required placeholder="Part to source (e.g. Mainspring)" class="flex-1 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                        <input type="number" name="partPrice" step="0.01" min="0" required placeholder="Price" class="w-full sm:w-20 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
-                        <button type="submit" class="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold px-3 py-1.5 transition-colors shrink-0 cursor-pointer">+ Part</button>
+                      <form data-action="add-part" data-watch-id="${watch.id}" class="space-y-2 pt-2 border-t border-slate-800/80">
+                        <div class="flex flex-col sm:flex-row gap-2">
+                          <input type="text" name="partName" required placeholder="Part (e.g. Dial, Mainspring)" class="flex-1 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                          <input type="number" name="partPrice" step="0.01" min="0" required placeholder="Price" class="w-full sm:w-20 rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                          <button type="submit" class="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold px-3 py-1.5 transition-colors shrink-0 cursor-pointer">+ Part</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <input type="text" name="partVendor" placeholder="Vendor (optional, e.g. Namoki)" class="rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                          <input type="url" name="partUrl" placeholder="Product link (optional, https://...)" class="rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 placeholder-slate-500 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+                        </div>
                       </form>
                     </div>
 
@@ -2448,6 +2549,12 @@
                       ${specChip("Reference", watch.ref)}
                       ${specChip("Caliber", watch.caliber)}
                       ${specChip("Year", watch.year)}
+                      ${((watch.projectType === "Mod / Custom build" || watch.projectType === "Mod / Custom build") || watch.modPlatform || watch.modDialSize || watch.modCrownPos || watch.modLugWidth) ? `
+                        ${specChip("Platform", watch.modPlatform)}
+                        ${specChip("Dial Size", watch.modDialSize)}
+                        ${specChip("Crown Pos", watch.modCrownPos)}
+                        ${specChip("Lug Width", watch.modLugWidth)}
+                      ` : ""}
                     </div>
                     <div class="pt-2.5 border-t border-slate-800/70 flex flex-wrap items-center justify-end gap-2">
                       ${pendingDeleteId === watch.id ? `
@@ -3054,13 +3161,29 @@
       const mainFile = document.getElementById("watch-image").files[0];
       const beforeFile = document.getElementById("watch-before-image").files[0];
 
-      const mainImg = pendingCroppedImages["watch-image"] || (mainFile ? await compressImageBlobToDataUrl(mainFile) : "");
-      const beforeImg = pendingCroppedImages["watch-before-image"] || (beforeFile ? await compressImageBlobToDataUrl(beforeFile) : "");
+      const projectType = document.getElementById("watch-project-type").value;
+      const modPlatform = document.getElementById("watch-mod-platform").value.trim();
+      const modDialSize = document.getElementById("watch-mod-dial-size").value.trim();
+      const modCrownPos = document.getElementById("watch-mod-crown-pos").value;
+      const modLugWidth = document.getElementById("watch-mod-lug-width").value.trim();
+      const preloadBuild = projectType === "Mod / Custom build" && document.getElementById("watch-preload-build-parts").checked;
+
+      const mainImg = pendingCroppedImages["watch-image"] || pendingCroppedImages["add-main"] || (mainFile ? await compressImageBlobToDataUrl(mainFile) : "");
+      const beforeImg = pendingCroppedImages["watch-before-image"] || pendingCroppedImages["add-before"] || (beforeFile ? await compressImageBlobToDataUrl(beforeFile) : "");
       delete pendingCroppedImages["watch-image"];
       delete pendingCroppedImages["watch-before-image"];
+      delete pendingCroppedImages["add-main"];
+      delete pendingCroppedImages["add-before"];
+
+      const initialParts = preloadBuild ? buildStandardModParts() : [];
 
       watches.unshift({
         id: ++nextId,
+        projectType,
+        modPlatform,
+        modDialSize,
+        modCrownPos,
+        modLugWidth,
         brand,
         model,
         ref,
@@ -3081,9 +3204,10 @@
         beatError: "",
         serviceDate: "",
         benchNotes: "",
-        parts: [],
+        parts: initialParts,
         spareParts: []
       });
+      document.getElementById("add-mod-specs-wrap").classList.add("hidden");
 
       document.getElementById("add-picked-photo-status").classList.add("hidden");
       document.getElementById("add-picked-before-status").classList.add("hidden");
@@ -3113,8 +3237,12 @@
         const price = parseFloat(editForm.querySelector('input[name="editPartPrice"]').value);
         if (!name || isNaN(price) || price < 0) return;
 
+        const vendor = (editForm.querySelector('input[name="editPartVendor"]')?.value || "").trim();
+        const url = (editForm.querySelector('input[name="editPartUrl"]')?.value || "").trim();
         part.name = name;
         part.price = price;
+        part.vendor = vendor;
+        part.url = isSafeUrl(url) ? url : "";
         editingPart = null;
         saveWatches();
         renderCatalog();
@@ -3148,8 +3276,12 @@
 
       const nameInput = form.querySelector('input[name="partName"]');
       const priceInput = form.querySelector('input[name="partPrice"]');
+      const vendorInput = form.querySelector('input[name="partVendor"]');
+      const urlInput = form.querySelector('input[name="partUrl"]');
       const name = nameInput.value.trim();
       const price = parseFloat(priceInput.value);
+      const vendor = (vendorInput?.value || "").trim();
+      const url = (urlInput?.value || "").trim();
 
       if (!name || isNaN(price) || price < 0) return;
 
@@ -3157,6 +3289,8 @@
         id: ++nextId,
         name,
         price,
+        vendor,
+        url: isSafeUrl(url) ? url : "",
         sourced: false
       });
 
@@ -3167,6 +3301,13 @@
     // Edit Modal Helpers
     function openEditModal(watch) {
       document.getElementById("edit-watch-id").value = watch.id;
+      const pType = (watch.projectType === "Mod / Custom build" || watch.projectType === "Mod / Custom build") ? "Mod / Build" : "Restoration";
+      document.getElementById("edit-project-type").value = pType;
+      document.getElementById("edit-mod-specs-wrap").classList.toggle("hidden", pType !== "Mod / Build");
+      document.getElementById("edit-mod-platform").value = watch.modPlatform || "";
+      document.getElementById("edit-mod-dial-size").value = watch.modDialSize || "";
+      document.getElementById("edit-mod-crown-pos").value = watch.modCrownPos || "";
+      document.getElementById("edit-mod-lug-width").value = watch.modLugWidth || "";
       document.getElementById("edit-watch-brand").value = watch.brand || "";
       document.getElementById("edit-watch-model").value = watch.model || "";
       document.getElementById("edit-watch-ref").value = watch.ref || "";
@@ -3219,6 +3360,11 @@
       const ref = document.getElementById("edit-watch-ref").value.trim();
       if (!brand) return;
 
+      watch.projectType = document.getElementById("edit-project-type").value;
+      watch.modPlatform = document.getElementById("edit-mod-platform").value.trim();
+      watch.modDialSize = document.getElementById("edit-mod-dial-size").value.trim();
+      watch.modCrownPos = document.getElementById("edit-mod-crown-pos").value;
+      watch.modLugWidth = document.getElementById("edit-mod-lug-width").value.trim();
       watch.brand = brand;
       watch.model = model;
       watch.ref = ref;
@@ -5432,6 +5578,52 @@
       }
       document.getElementById("lightbox-caption").textContent = `${watch.brand}${watch.model ? " " + watch.model : ""}`;
       document.getElementById("photo-lightbox-modal").classList.remove("hidden");
+    });
+
+    // Mod / Build Helpers & Checklist
+    function buildStandardModParts() {
+      const names = [
+        "Movement",
+        "Case",
+        "Caseback",
+        "Bezel & Insert",
+        "Crystal",
+        "Chapter Ring",
+        "Dial",
+        "Hands",
+        "Crown & Stem",
+        "Bracelet / Strap"
+      ];
+      return names.map((name) => ({
+        id: ++nextId,
+        name,
+        price: 0,
+        vendor: "",
+        url: "",
+        sourced: false
+      }));
+    }
+
+    document.getElementById("watch-project-type").addEventListener("change", function () {
+      document.getElementById("add-mod-specs-wrap").classList.toggle("hidden", this.value !== "Mod / Custom build");
+    });
+
+    document.getElementById("edit-project-type").addEventListener("change", function () {
+      document.getElementById("edit-mod-specs-wrap").classList.toggle("hidden", this.value !== "Mod / Custom build");
+    });
+
+    document.getElementById("watch-list").addEventListener("click", function (event) {
+      const loadBuildBtn = event.target.closest('button[data-action="load-build-parts"]');
+      if (!loadBuildBtn) return;
+      const watch = watches.find((w) => w.id === Number(loadBuildBtn.dataset.watchId));
+      if (!watch) return;
+      if (!Array.isArray(watch.parts)) watch.parts = [];
+      if (watch.parts.length === 0) {
+        watch.parts = buildStandardModParts();
+        saveWatches();
+        renderCatalog();
+        showStatus("Standard build parts checklist loaded.");
+      }
     });
   </script>
 </body>
