@@ -909,7 +909,7 @@
     role="dialog"
     aria-modal="true"
   >
-    <div id="ts-viewer-panel" class="w-full max-w-4xl bg-slate-900 border border-amber-500/25 rounded-2xl shadow-2xl p-4 sm:p-5 flex flex-col max-h-[90vh] transition-all">
+    <div id="ts-viewer-panel" class="w-full max-w-4xl bg-slate-900 border border-amber-500/25 rounded-2xl shadow-2xl p-4 sm:p-5 flex flex-col h-[85dvh] max-h-full overflow-hidden transition-all">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="min-w-0">
           <h3 id="ts-viewer-title" class="text-sm sm:text-base font-semibold text-white truncate"></h3>
@@ -946,7 +946,7 @@
           </button>
         </div>
       </div>
-      <div id="ts-viewer-body" class="flex-1 min-h-[60vh] overflow-auto rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center"></div>
+      <div id="ts-viewer-body" class="flex-1 min-h-0 overflow-auto rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center"></div>
       <div id="ts-viewer-voice-bar" class="hidden pt-3 shrink-0 flex flex-col gap-2">
         <div id="ts-viewer-interim-box" class="hidden rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-sm text-amber-100 italic"></div>
         <button
@@ -4528,14 +4528,14 @@
       const voiceBar = document.getElementById("ts-viewer-voice-bar");
       if (expand) {
         modal.className = "fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-0";
-        panel.className = "w-full h-full bg-slate-900 p-3 sm:p-4 flex flex-col rounded-none border-0";
+        panel.className = "w-full h-full max-h-full overflow-hidden bg-slate-900 p-3 sm:p-4 flex flex-col rounded-none border-0";
         btn.textContent = "Exit Full Screen";
         if (voiceBar && (activeWorkModeWatchId || activeTechSheetWatchId)) {
           voiceBar.classList.remove("hidden");
         }
       } else {
         modal.className = "fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4";
-        panel.className = "w-full max-w-4xl bg-slate-900 border border-amber-500/25 rounded-2xl shadow-2xl p-4 sm:p-5 flex flex-col max-h-[90vh] transition-all";
+        panel.className = "w-full max-w-4xl bg-slate-900 border border-amber-500/25 rounded-2xl shadow-2xl p-4 sm:p-5 flex flex-col h-[85dvh] max-h-full overflow-hidden transition-all";
         btn.innerHTML = '<span class="inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg> Full Screen</span>';
         if (voiceBar) voiceBar.classList.add("hidden");
       }
@@ -4570,7 +4570,7 @@
         const pdfDoc = await pdfLib.getDocument({ data: dataUrlToUint8Array(ts.fileData) }).promise;
         if (token !== activePdfRenderToken) return;
 
-        body.className = "flex-1 min-h-[60vh] overflow-auto touch-pan-x touch-pan-y rounded-xl bg-slate-950 border border-slate-800 p-2 sm:p-4";
+        body.className = "flex-1 min-h-0 overflow-auto touch-pan-x touch-pan-y rounded-xl bg-slate-950 border border-slate-800 p-2 sm:p-4";
         body.innerHTML = '<div id="ts-viewer-zoom-wrap" class="flex flex-col items-center gap-3 mx-auto" style="width: 100%;"></div>';
         const zoomWrap = document.getElementById("ts-viewer-zoom-wrap");
 
@@ -4608,7 +4608,7 @@
         }
       } catch (err) {
         if (token !== activePdfRenderToken) return;
-        body.className = "flex-1 min-h-[60vh] overflow-auto rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center";
+        body.className = "flex-1 min-h-0 overflow-auto rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center";
         body.innerHTML = `
           <div class="p-6 text-center">
             <p class="text-sm text-rose-300 mb-3">Could not render PDF inline (${escapeHtml(err.message || "error")}).</p>
@@ -4619,23 +4619,27 @@
     }
 
     async function resolveFileDataForDoc(docObj) {
-      if (docObj.fileData) return docObj.fileData;
+      if (docObj.fileData) return { fileData: docObj.fileData, directUrl: "" };
       const sha = docObj.librarySha256 || docObj.sha256;
       if (sha) {
         const cached = await loadCachedLibraryFile(sha);
-        if (cached) return cached;
+        if (cached) return { fileData: cached, directUrl: "" };
       }
       let url = docObj.downloadUrl || "";
       if (!url && docObj.storagePath && fbStorage) {
         url = await fbStorage.ref(docObj.storagePath).getDownloadURL();
       }
-      if (!url) return "";
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error("Failed to download document from Storage");
-      const blob = await resp.blob();
-      const dataUrl = await readFileAsDataUrl(blob);
-      if (sha) await saveCachedLibraryFile(sha, dataUrl);
-      return dataUrl;
+      if (!url) return { fileData: "", directUrl: "" };
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const blob = await resp.blob();
+        const dataUrl = await readFileAsDataUrl(blob);
+        if (sha) await saveCachedLibraryFile(sha, dataUrl);
+        return { fileData: dataUrl, directUrl: url };
+      } catch (fetchErr) {
+        return { fileData: "", directUrl: url, corsBlocked: true };
+      }
     }
 
     async function displayDocInViewer(docObj, watchIdOverride = null) {
@@ -4650,16 +4654,37 @@
       const body = document.getElementById("ts-viewer-body");
       setTsViewerFullscreen(false);
       document.getElementById("techsheet-viewer-modal").classList.remove("hidden");
-      body.className = "flex-1 min-h-[60vh] overflow-auto rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center";
+      body.className = "flex-1 min-h-0 overflow-auto rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center";
       body.innerHTML = '<p class="text-xs text-slate-400 p-6">Loading document...</p>';
 
       try {
-        const fileData = await resolveFileDataForDoc(docObj);
+        const { fileData, directUrl, corsBlocked } = await resolveFileDataForDoc(docObj);
         if (token !== activePdfRenderToken) return;
-        if (!fileData) {
+        if (!fileData && !directUrl) {
           body.innerHTML = '<p class="text-xs text-rose-300 p-6">Document file unavailable.</p>';
           return;
         }
+
+        if (!fileData && directUrl) {
+          applyTsZoom(1);
+          if (docObj.fileType === "pdf") {
+            openTab.href = directUrl;
+            openTab.classList.remove("hidden");
+            body.className = "flex-1 min-h-0 overflow-auto rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center";
+            body.innerHTML = `
+              <div class="p-6 text-center max-w-sm space-y-3">
+                <p class="text-xs text-slate-300 leading-relaxed">Inline PDF preview is blocked by Storage CORS. Tap below to open the manual directly.</p>
+                <a href="${escapeHtml(directUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold px-4 py-2.5">Open PDF ↗</a>
+              </div>
+            `;
+          } else {
+            openTab.classList.add("hidden");
+            body.className = "flex-1 min-h-0 overflow-auto touch-pan-x touch-pan-y rounded-xl bg-slate-950 border border-slate-800 p-2 sm:p-4";
+            body.innerHTML = `<div id="ts-viewer-zoom-wrap" class="mx-auto flex items-center justify-center" style="width: 100%;"><img src="${escapeHtml(directUrl)}" alt="${escapeHtml(docObj.title)}" class="w-full h-auto object-contain rounded-xl" /></div>`;
+          }
+          return;
+        }
+
         if (activeTechSheetBlobUrl && activeTechSheetBlobUrl.startsWith("blob:")) {
           URL.revokeObjectURL(activeTechSheetBlobUrl);
         }
@@ -4673,7 +4698,7 @@
           renderPdfPagesInViewer({ ...docObj, fileData }, token);
         } else {
           openTab.classList.add("hidden");
-          body.className = "flex-1 min-h-[60vh] overflow-auto touch-pan-x touch-pan-y rounded-xl bg-slate-950 border border-slate-800 p-2 sm:p-4";
+          body.className = "flex-1 min-h-0 overflow-auto touch-pan-x touch-pan-y rounded-xl bg-slate-950 border border-slate-800 p-2 sm:p-4";
           body.innerHTML = `<div id="ts-viewer-zoom-wrap" class="mx-auto flex items-center justify-center" style="width: 100%;"><img src="${activeTechSheetBlobUrl}" alt="${escapeHtml(docObj.title)}" class="w-full h-auto object-contain rounded-xl" /></div>`;
         }
       } catch (err) {
