@@ -904,6 +904,7 @@
           <select id="sell-format-select" class="w-full rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/70">
             <option value="marketplace">Marketplace (eBay / Chrono24 / Forum)</option>
             <option value="social">Short Social Post (IG / Story)</option>
+            <option value="build-recipe">Build Recipe (Mod / Parts Breakdown)</option>
           </select>
         </div>
         <div>
@@ -1227,6 +1228,7 @@
           <label for="gemini-scope" class="block text-xs font-medium text-slate-400 mb-1">What Are You Sourcing?</label>
           <select id="gemini-scope" class="w-full rounded-xl border border-slate-800 bg-slate-950/70 text-slate-100 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/70">
             <option value="oem-and-suppliers">Parts: OEM # &amp; Suppliers</option>
+            <option value="mod-compatibility">Mod: Compatibility &amp; Suppliers</option>
             <option value="donor-compatibility">Parts: Compatible Donors</option>
             <option value="dimensions-specs">Parts: Dimensions &amp; Specs</option>
             <option value="tech-sheet">Tech Sheet / Oiling Chart</option>
@@ -1991,8 +1993,16 @@
 
       const watch = watches.find((w) => w.id === activeToolWatchId);
       const watchContext = watch
-        ? `${watch.brand}${watch.model ? " " + watch.model : ""} (${[watch.ref ? "Ref: " + watch.ref : "", watch.caliber ? "Caliber: " + watch.caliber : "", watch.year ? "Year: " + watch.year : ""].filter(Boolean).join(", ") || "No ref/caliber"})`
-        : "Vintage mechanical watch (unspecified reference)";
+        ? `${watch.brand}${watch.model ? " " + watch.model : ""} (${[
+            watch.ref ? "Ref: " + watch.ref : "",
+            watch.caliber ? "Caliber: " + watch.caliber : "",
+            watch.year ? "Year: " + watch.year : "",
+            watch.modPlatform ? "Platform: " + watch.modPlatform : "",
+            watch.modDialSize ? "Dial: " + watch.modDialSize : "",
+            watch.modCrownPos ? "Crown: " + watch.modCrownPos : "",
+            watch.modLugWidth ? "Lugs: " + watch.modLugWidth : ""
+          ].filter(Boolean).join(", ") || "No ref/caliber"})`
+        : "Mechanical watch (unspecified reference)";
 
       if (scope === "tech-sheet") {
         return [
@@ -2001,6 +2011,16 @@
           queryText ? `Specific Focus / Notes: ${queryText}` : "Target: Official technical guide, service manual, and oiling chart.",
           "Provide: (1) confirmed caliber/movement family, (2) where to find the official tech sheet, service manual, or oiling chart PDF (e.g., Cousins UK technical documents, Ranfft, EmmyWatch, MyRetroWatches, or exact PDF search queries), and (3) key bench specs if known (lift angle, beat rate, mainspring/lubrication notes).",
           "Rule: Only share verified links or exact search terms; if a spec or document is uncertain, state that clearly instead of guessing."
+        ].join("\n");
+      }
+
+      if (scope === "mod-compatibility") {
+        return [
+          "Act as a Seiko & custom mechanical watch modding specialist. Keep the response structured, factual, and concise.",
+          `Build: ${watchContext}`,
+          `Part / Question: ${queryText}`,
+          "Provide: (1) exact fitment & compatibility checks (movement stem/hand hole sizes like 1.50/0.89/0.21mm, NH34 GMT pinion/crystal clearance, 3:00 vs 3.8/4:00 date wheel alignment, chapter ring & bezel insert sizing), (2) reputable mod suppliers (e.g., Namoki, Lucius Atelier, Crystal Times, DLW, Tokeilab, or AliExpress keywords), and (3) typical price range.",
+          "Rule: If any case or part fitment detail depends on a specific vendor's dimensions, state that clearly instead of guessing."
         ].join("\n");
       }
 
@@ -3014,10 +3034,11 @@
       activeToolWatchId = watch.id;
       document.getElementById("ai-watch-subtitle").textContent =
         [watch.brand, watch.model, watch.caliber, watch.ref].filter(Boolean).join(" · ");
-      document.getElementById("gemini-scope").value = "oem-and-suppliers";
-      document.getElementById("gemini-query-label").textContent = "Part Needed *";
+      const isModBuild = watch.projectType === "Mod / Custom build" || watch.projectType === "Mod / Build";
+      document.getElementById("gemini-scope").value = isModBuild ? "mod-compatibility" : "oem-and-suppliers";
+      document.getElementById("gemini-query-label").textContent = isModBuild ? "Mod Part or Fitment Question *" : "Part Needed *";
       document.getElementById("gemini-part-query").required = true;
-      document.getElementById("gemini-part-query").placeholder = "e.g. Mainspring, Crown, Stem";
+      document.getElementById("gemini-part-query").placeholder = isModBuild ? "e.g. Double-domed sapphire, NH34 GMT hands" : "e.g. Mainspring, Crown, Stem";
       document.getElementById("gemini-part-query").value = "";
       document.getElementById("gemini-output-box").classList.add("hidden");
       document.getElementById("ai-search-modal").classList.remove("hidden");
@@ -3039,6 +3060,10 @@
         labelEl.textContent = "Tech Sheet Focus (Optional)";
         inputEl.required = false;
         inputEl.placeholder = "e.g. Oiling chart, lift angle, service manual";
+      } else if (this.value === "mod-compatibility") {
+        labelEl.textContent = "Mod Part or Fitment Question *";
+        inputEl.required = true;
+        inputEl.placeholder = "e.g. Double-domed sapphire, NH34 GMT hands";
       } else {
         labelEl.textContent = "Part Needed *";
         inputEl.required = true;
@@ -3523,6 +3548,42 @@
         watch.beatError ? `Beat Error: ${watch.beatError}` : ""
       ].filter(Boolean);
 
+      if (style === "build-recipe") {
+        const allParts = Array.isArray(watch.parts) ? watch.parts : [];
+        const recipeLines = [
+          `${title} — Custom Build Recipe`,
+          "",
+          "BUILD SPECS",
+          watch.modPlatform ? `• Platform: ${watch.modPlatform}` : "",
+          watch.caliber ? `• Movement: ${watch.caliber}` : "",
+          watch.caseSize ? `• Case Size: ${watch.caseSize}` : "",
+          watch.caseMaterial ? `• Case Material: ${watch.caseMaterial}` : "",
+          watch.modDialSize ? `• Dial Size: ${watch.modDialSize}` : "",
+          watch.modCrownPos ? `• Crown Position: ${watch.modCrownPos}` : "",
+          watch.modLugWidth ? `• Lug Width: ${watch.modLugWidth}` : "",
+          watch.bandType ? `• Bracelet / Strap: ${watch.bandType}` : "",
+          "",
+          "PARTS BREAKDOWN"
+        ].filter((l) => l !== "");
+
+        if (allParts.length > 0) {
+          allParts.forEach((p) => {
+            const vendorPart = p.vendor ? ` (${p.vendor})` : "";
+            recipeLines.push(`• ${p.name}${vendorPart}`);
+          });
+        } else {
+          recipeLines.push("• Custom assembled parts");
+        }
+
+        if (timegrapherParts.length) {
+          recipeLines.push("", `REGULATION: ${timegrapherParts.join(" · ")}`);
+        }
+        if (askingVal) {
+          recipeLines.push("", `Asking Price: ${priceText}`);
+        }
+        return recipeLines.join("\n");
+      }
+
       if (style === "social") {
         const lines = [
           `FS: ${title}`,
@@ -3575,6 +3636,8 @@
 
     function openSellListingModal(watch) {
       sellListingWatchId = watch.id;
+      const isModBuild = watch.projectType === "Mod / Custom build" || watch.projectType === "Mod / Build";
+      document.getElementById("sell-format-select").value = isModBuild ? "build-recipe" : "marketplace";
       document.getElementById("sell-watch-subtitle").textContent =
         [watch.brand, watch.model, watch.ref].filter(Boolean).join(" · ");
       document.getElementById("sell-asking-price").value =
