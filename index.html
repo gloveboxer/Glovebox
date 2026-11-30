@@ -4864,23 +4864,89 @@
       await loadCommunityLibraryMetadata();
     }
 
+    function extractMovementTokens(str, brandLower = "") {
+      const cleaned = String(str || "")
+        .toLowerCase()
+        .replace(/caliber|cal\.?|movement|mvt\.?/g, " ");
+      const rawTokens = cleaned.split(/[^a-z0-9]+/).filter(Boolean);
+      const out = new Set();
+      rawTokens.forEach((tok) => {
+        if (brandLower && tok === brandLower) return;
+        if (tok.length >= 3 && /\d/.test(tok)) {
+          out.add(tok);
+          const base = tok.replace(/[a-z]+$/i, "");
+          if (base.length >= 3 && /\d/.test(base)) out.add(base);
+        }
+      });
+      const joined = normalizeCaliber(cleaned);
+      if (joined.length >= 3 && /\d/.test(joined) && (!brandLower || !joined.includes(brandLower))) {
+        out.add(joined);
+      }
+      return Array.from(out);
+    }
+
+    function scoreLibraryDocForWatch(doc, watch) {
+      if (!doc || !watch) return { score: 0, calMatch: false, bestMatch: false };
+      const brandNorm = (watch.brand || "").trim().toLowerCase();
+      const docBrand = (doc.brand || "").trim().toLowerCase();
+      const brandMatch = Boolean(brandNorm && docBrand && (docBrand === brandNorm || docBrand.includes(brandNorm) || brandNorm.includes(docBrand)));
+
+      const watchHasCal = Boolean((watch.caliber || "").trim());
+      const watchTokens = extractMovementTokens(watch.caliber || "", brandNorm);
+      const docCalNorm = normalizeCaliber(doc.caliber || "");
+      const docTokens = extractMovementTokens([doc.caliber || "", doc.title || ""].join(" "), docBrand);
+
+      let exactCalMatch = false;
+      let familyCalMatch = false;
+
+      if (watchTokens.length > 0 && docTokens.length > 0) {
+        for (const wt of watchTokens) {
+          for (const dt of docTokens) {
+            if (wt === dt || (docCalNorm && wt === docCalNorm)) {
+              exactCalMatch = true;
+              break;
+            }
+            if (wt.length >= 4 && dt.length >= 4 && (dt.startsWith(wt) || wt.startsWith(dt))) {
+              familyCalMatch = true;
+            }
+          }
+          if (exactCalMatch) break;
+        }
+      }
+
+      const calMatch = exactCalMatch || familyCalMatch;
+      const haystack = [doc.title, doc.brand, doc.caliber].join(" ").toLowerCase();
+      const refNorm = (watch.ref || "").trim().toLowerCase();
+      const modelNorm = (watch.model || "").trim().toLowerCase();
+      const refModelMatch = Boolean((refNorm.length >= 3 && haystack.includes(refNorm)) || (modelNorm.length >= 4 && haystack.includes(modelNorm)));
+
+      let score = 0;
+      if (exactCalMatch && brandMatch) score = 5;
+      else if (exactCalMatch) score = 4;
+      else if (familyCalMatch && brandMatch) score = 3;
+      else if (familyCalMatch) score = 2;
+      else if (!watchHasCal && refModelMatch && brandMatch) score = 2;
+      else if (!watchHasCal && brandMatch) score = 1;
+
+      return {
+        score,
+        calMatch,
+        bestMatch: score >= 5 || (score === 3 && brandMatch)
+      };
+    }
+
     function getLibrarySuggestionsForWatch(watch) {
       if (!watch || !communityLibrary.length) return [];
       const calNorm = normalizeCaliber(watch.caliber || "");
-      const brandNorm = (watch.brand || "").trim().toLowerCase();
       const linkedShas = new Set(techSheets.filter((t) => t.librarySha256 && (!t.sourceWatchId || t.sourceWatchId === watch.id || (calNorm && normalizeCaliber(t.caliber) === calNorm))).map((t) => t.librarySha256));
 
-      return communityLibrary.filter((doc) => {
-        if (linkedShas.has(doc.sha256)) return false;
-        const docCal = normalizeCaliber(doc.caliber || "");
-        if (calNorm && docCal && (docCal === calNorm || docCal.includes(calNorm) || calNorm.includes(docCal))) {
-          return true;
-        }
-        if (!calNorm && brandNorm && (doc.brand || "").trim().toLowerCase() === brandNorm) {
-          return true;
-        }
-        return false;
-      });
+      return communityLibrary
+        .filter((doc) => !linkedShas.has(doc.sha256))
+        .map((doc) => ({ doc, ...scoreLibraryDocForWatch(doc, watch) }))
+        .filter((item) => item.score > 0)
+        .sort((a, b) => b.score - a.score || (b.doc.createdAt || 0) - (a.doc.createdAt || 0))
+        .slice(0, 6)
+        .map((item) => item.doc);
     }
 
     function linkLibraryDocToWatch(sha256, watchId) {
@@ -5079,21 +5145,10 @@
       const countEl = document.getElementById("guide-lib-count");
       if (!listEl) return;
 
-      const calNorm = watch ? normalizeCaliber(watch.caliber || "") : "";
-      const brandNorm = watch ? (watch.brand || "").trim().toLowerCase() : "";
-      const modelNorm = watch ? (watch.model || "").trim().toLowerCase() : "";
-      const refNorm = watch ? (watch.ref || "").trim().toLowerCase() : "";
-
       const scored = communityLibrary
         .map((d) => {
-          const docCal = normalizeCaliber(d.caliber || "");
-          const docBrand = (d.brand || "").trim().toLowerCase();
-          const haystack = [d.title, d.brand, d.caliber].join(" ").toLowerCase();
-          const calMatch = Boolean(calNorm && docCal && (docCal === calNorm || docCal.includes(calNorm) || calNorm.includes(docCal)));
-          const brandMatch = Boolean(brandNorm && docBrand && (docBrand === brandNorm || haystack.includes(brandNorm)));
-          const refModelMatch = Boolean((refNorm && haystack.includes(refNorm)) || (modelNorm && modelNorm.length >= 3 && haystack.includes(modelNorm)));
-          const matchScore = calMatch ? 3 : (refModelMatch ? 2 : (brandMatch ? 1 : 0));
-          return { doc: d, matchScore, calMatch };
+          const res = watch ? scoreLibraryDocForWatch(d, watch) : { score: 0, calMatch: false, bestMatch: false };
+          return { doc: d, matchScore: res.score, calMatch: res.calMatch, bestMatch: res.bestMatch };
         })
         .filter(({ doc, matchScore }) => {
           if (q) {
@@ -5114,12 +5169,12 @@
         return;
       }
 
-      listEl.innerHTML = scored.slice(0, 30).map(({ doc, calMatch }) => `
+      listEl.innerHTML = scored.slice(0, 30).map(({ doc, calMatch, bestMatch }) => `
         <div class="flex items-center justify-between gap-2 bg-slate-900/80 border ${calMatch ? "border-emerald-500/35" : "border-slate-800"} rounded-xl px-2.5 py-2">
           <div class="min-w-0">
             <p class="text-xs font-semibold text-slate-100 truncate">
               ${escapeHtml(doc.title)}
-              ${calMatch ? '<span class="ml-1 text-[10px] text-emerald-300">· Caliber Match</span>' : ""}
+              ${bestMatch ? '<span class="ml-1 text-[10px] text-amber-300">· Best Match</span>' : (calMatch ? '<span class="ml-1 text-[10px] text-emerald-300">· Caliber Match</span>' : "")}
             </p>
             <p class="text-[11px] text-slate-400 truncate">${escapeHtml([doc.brand, doc.caliber, doc.pageCount ? doc.pageCount + "p" : ""].filter(Boolean).join(" · "))}</p>
           </div>
