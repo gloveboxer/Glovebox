@@ -172,7 +172,7 @@
     </header>
 
     <!-- Toast / Status Message -->
-    <div id="status-banner" style="bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none rounded-full border border-emerald-500/40 bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-medium text-emerald-300 shadow-2xl text-center"></div>
+    <div id="status-banner" style="bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));" class="hidden fixed left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none rounded-xl border border-emerald-500/40 bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-medium text-emerald-300 shadow-2xl text-center"></div>
 
     <!-- Section 1 (Top): Search, Stage Filter & Horizontal Watch Collection -->
     <section class="mb-9">
@@ -2114,8 +2114,8 @@
       clearTimeout(statusToastTimer);
       banner.textContent = message;
       banner.className = isError
-        ? "fixed left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none rounded-full border border-rose-500/45 bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-medium text-rose-300 shadow-2xl text-center"
-        : "fixed left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none rounded-full border border-emerald-500/40 bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-medium text-emerald-300 shadow-2xl text-center";
+        ? "fixed left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none rounded-xl border border-rose-500/45 bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-medium text-rose-300 shadow-2xl text-center"
+        : "fixed left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] pointer-events-none rounded-xl border border-emerald-500/40 bg-slate-900/95 backdrop-blur-md px-4 py-2 text-xs font-medium text-emerald-300 shadow-2xl text-center";
       statusToastTimer = setTimeout(() => {
         banner.className = "hidden";
       }, 3600);
