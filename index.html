@@ -1587,7 +1587,6 @@
         await saveWatchesToDB(watches);
         await saveTechSheetsToDB(techSheets);
         recomputeNextId();
-        renderTechSheets();
         renderCatalog();
 
         setSyncWarning("");
@@ -1631,9 +1630,11 @@
       }
     ];
 
-    // IndexedDB Helpers
+    // IndexedDB Helpers (cached connection)
+    let gloveboxDbPromise = null;
     function openGloveboxDB() {
-      return new Promise((resolve, reject) => {
+      if (gloveboxDbPromise) return gloveboxDbPromise;
+      gloveboxDbPromise = new Promise((resolve, reject) => {
         if (!window.indexedDB) {
           reject(new Error("IndexedDB not supported"));
           return;
@@ -1646,8 +1647,12 @@
           }
         };
         req.onsuccess = (e) => resolve(e.target.result);
-        req.onerror = () => reject(req.error);
+        req.onerror = () => {
+          gloveboxDbPromise = null;
+          reject(req.error);
+        };
       });
+      return gloveboxDbPromise;
     }
 
     async function loadWatchesFromDB() {
@@ -1700,10 +1705,19 @@
       }
     }
 
+    const cloudSyncTimers = {};
+    function scheduleCloudSync(subcollection, getItems, trackedIdsSet) {
+      if (!currentUser || !fbDb) return;
+      clearTimeout(cloudSyncTimers[subcollection]);
+      cloudSyncTimers[subcollection] = setTimeout(() => {
+        syncCollectionToFirestore(subcollection, getItems(), trackedIdsSet);
+      }, 600);
+    }
+
     function saveWatches() {
       saveWatchesToDB(watches);
       if (currentUser) {
-        syncCollectionToFirestore("watches", watches, cloudWatchIds);
+        scheduleCloudSync("watches", () => watches, cloudWatchIds);
       }
     }
 
@@ -1742,13 +1756,12 @@
     function saveTechSheets() {
       saveTechSheetsToDB(techSheets);
       if (currentUser) {
-        syncCollectionToFirestore("techSheets", techSheets, cloudTechSheetIds);
+        scheduleCloudSync("techSheets", () => techSheets, cloudTechSheetIds);
       }
     }
 
     let watches = defaultWatches;
     let techSheets = [];
-    let techSheetQuery = "";
     let spareSearchQuery = "";
     let spareCaliberFilter = "all";
     let activeFilter = "all";
@@ -1877,10 +1890,6 @@
 
     let activeToolWatchId = null;
 
-    function updateGeminiWatchSelector() {
-      // Tools now open contextually from each watch card
-    }
-
     function buildRegulatedGeminiPrompt() {
       const queryText = document.getElementById("gemini-part-query").value.trim();
       const scope = document.getElementById("gemini-scope").value;
@@ -1920,8 +1929,15 @@
       return st === "On Bench" || st === "Testing";
     }
 
+    let renderCatalogTimer = null;
+    function scheduleRenderCatalog() {
+      clearTimeout(renderCatalogTimer);
+      renderCatalogTimer = setTimeout(renderCatalog, 120);
+    }
+
     function renderCatalog() {
       const listEl = document.getElementById("watch-list");
+      const savedScrollLeft = listEl ? listEl.scrollLeft : 0;
       const countEl = document.getElementById("watch-count");
       const grandInvestedEl = document.getElementById("grand-invested");
       const grandSalesEl = document.getElementById("grand-sales");
@@ -1931,7 +1947,6 @@
       renderSpareParts();
       const byNumbersCountEl = document.getElementById("by-numbers-watch-count");
       if (byNumbersCountEl) byNumbersCountEl.textContent = watches.length;
-      updateGeminiWatchSelector();
 
       let totalInvestedAll = 0;
       let totalSalesAll = 0;
@@ -2125,7 +2140,7 @@
               data-watch-img="${watch.id}"
               alt="${escapeHtml(watch.brand)} ${escapeHtml(watch.model || watch.ref)}"
               draggable="false"
-              class="w-full h-full object-cover select-none"
+              loading="lazy" decoding="async" class="w-full h-full object-cover select-none"
             />`
           : renderDefaultWatchPlaceholder(watch.id);
 
@@ -2442,6 +2457,7 @@
           </article>
         `;
       }).join("");
+      if (listEl) listEl.scrollLeft = savedScrollLeft;
     }
 
     // Image Compression & Device Photo Status Helpers
@@ -2970,8 +2986,7 @@
           }
           recomputeNextId();
           saveWatches();
-          renderTechSheets();
-          renderCatalog();
+            renderCatalog();
           showStatus(`Imported ${watches.length} watch(es) and ${techSheets.length} tech sheet(s).`);
         } catch (err) {
           showStatus("Could not import that file—make sure it is a valid Pegwood backup file.", true);
@@ -3644,10 +3659,6 @@
       }
     });
 
-    function renderTechSheets() {
-      // Guides now render contextually inside each watch card
-    }
-
     let activeTechSheetBlobUrl = "";
     let tsViewerIsFullscreen = false;
     let activePdfRenderToken = 0;
@@ -4067,8 +4078,20 @@
     }
 
     async function computeSha256Hex(arrayBuffer) {
-      const digest = await crypto.subtle.digest("SHA-256", arrayBuffer);
-      return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (window.crypto && crypto.subtle && typeof crypto.subtle.digest === "function") {
+        const digest = await crypto.subtle.digest("SHA-256", arrayBuffer);
+        return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      // Lightweight fallback fingerprint if Web Crypto is unavailable
+      const bytes = new Uint8Array(arrayBuffer);
+      let h1 = 0x811c9dc5;
+      let h2 = 0x811c9dc5;
+      const step = Math.max(1, Math.floor(bytes.length / 4096));
+      for (let i = 0; i < bytes.length; i += step) {
+        h1 = Math.imul(h1 ^ bytes[i], 0x01000193);
+        h2 = Math.imul(h2 ^ bytes[bytes.length - 1 - i], 0x01000193);
+      }
+      return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0") + "_" + bytes.length;
     }
 
     async function computeContentFingerprint(file, arrayBuffer) {
@@ -4780,7 +4803,6 @@
       watches = await loadWatchesFromDB();
       techSheets = await loadTechSheetsFromDB();
       recomputeNextId();
-      renderTechSheets();
       renderCatalog();
       loadCommunityLibraryMetadata();
 
@@ -5002,7 +5024,7 @@
       if (!watch) return;
       watch.notes = this.value;
       saveWatches();
-      renderCatalog();
+      scheduleRenderCatalog();
       document.getElementById("work-mode-notes-status").textContent = "Saved";
     });
 
@@ -5014,7 +5036,7 @@
         watch.amplitude = document.getElementById("work-mode-amplitude").value.trim();
         watch.beatError = document.getElementById("work-mode-beat").value.trim();
         saveWatches();
-        renderCatalog();
+        scheduleRenderCatalog();
       });
     });
 
