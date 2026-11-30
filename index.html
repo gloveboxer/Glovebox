@@ -491,13 +491,6 @@
       <div class="flex items-center gap-2">
         <button
           type="button"
-          id="load-sample-btn"
-          class="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-amber-200 text-xs font-medium px-3 py-1.5 transition-colors cursor-pointer"
-        >
-          Load Sample
-        </button>
-        <button
-          type="button"
           id="export-json-btn"
           class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3 py-1.5 transition-colors cursor-pointer"
         >
@@ -2284,7 +2277,7 @@
 
       if (filteredWatches.length === 0) {
         const emptyMsg = watches.length === 0
-          ? `No watches in your bench yet. Add your first project below, or <button type="button" data-action="load-sample-watch" class="text-amber-300 hover:text-amber-200 underline font-semibold cursor-pointer">load the sample Speedmaster</button>.`
+          ? "No watches in your bench yet. Add your first project below."
           : "No watches match your current search or filter.";
         listEl.innerHTML = `
           <div class="w-full bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-10 text-center text-slate-400">
@@ -3387,24 +3380,6 @@
     });
 
     // Export & Import Backup Backup
-    function loadSampleSpeedmaster() {
-      const sample = JSON.parse(JSON.stringify(defaultWatches[0]));
-      const exists = watches.some((w) => w.brand === "Omega" && w.ref === "3510.50");
-      if (exists) {
-        showStatus("Sample Speedmaster is already on your bench.");
-        return;
-      }
-      sample.id = ++nextId;
-      watches.unshift(sample);
-      recomputeNextId();
-      saveWatches();
-      renderCatalog();
-      showStatus("Loaded sample 1996 Omega Speedmaster.");
-    }
-
-    const loadSampleTopBtn = document.getElementById("load-sample-btn");
-    if (loadSampleTopBtn) loadSampleTopBtn.addEventListener("click", loadSampleSpeedmaster);
-
     document.getElementById("export-json-btn").addEventListener("click", function () {
       const dataStr = JSON.stringify({ watches, techSheets }, null, 2);
       const blob = new Blob([dataStr], { type: "application/json" });
@@ -4164,12 +4139,6 @@
         return;
       }
 
-      const loadSampleEmptyBtn = event.target.closest('button[data-action="load-sample-watch"]');
-      if (loadSampleEmptyBtn) {
-        loadSampleSpeedmaster();
-        return;
-      }
-
       const shareCardBtn = event.target.closest('button[data-action="open-share-card"]');
       if (shareCardBtn) {
         openShareCardModal(Number(shareCardBtn.dataset.watchId));
@@ -4407,14 +4376,14 @@
       }
     });
 
-    watchGrid.addEventListener("input", function (event) {
+    document.getElementById("watch-list").addEventListener("input", function (event) {
       const lblInput = event.target.closest('input[data-progress-label-input]');
       if (!lblInput) return;
       const watchId = Number(lblInput.dataset.progressLabelInput);
       progressLabelDraft.set(watchId, lblInput.value.trim());
     });
 
-    watchGrid.addEventListener("change", async function (event) {
+    document.getElementById("watch-list").addEventListener("change", async function (event) {
       const fileInput = event.target.closest('input[data-action="upload-progress-photo"]');
       if (!fileInput || !fileInput.files || !fileInput.files[0]) return;
       const watchId = Number(fileInput.dataset.watchId);
